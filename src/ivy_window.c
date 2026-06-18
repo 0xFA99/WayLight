@@ -9,6 +9,125 @@ static const struct xdg_toplevel_listener Ivy_TopLevel_Listener;
 static const struct xdg_surface_listener Ivy_Surface_Listener;
 static const struct wl_callback_listener Ivy_Frame_Listener;
 
+void Ivy_Window_SetCursor(struct AppState *state, const char *cursor_name)
+{
+    if (!state->pointer || !state->cursor_theme || !state->cursor_surface) return;
+
+    struct wl_cursor *cursor = wl_cursor_theme_get_cursor(state->cursor_theme, cursor_name);
+    if (!cursor) {
+        if (strcmp(cursor_name, "pointer") == 0) {
+            cursor = wl_cursor_theme_get_cursor(state->cursor_theme, "hand2");
+        }
+    }
+
+    if (cursor && cursor->image_count > 0) {
+        struct wl_cursor_image *image = cursor->images[0];
+        struct wl_buffer *buffer = wl_cursor_image_get_buffer(image);
+
+        if (buffer) {
+            wl_pointer_set_cursor(state->pointer, state->pointer_serial,
+                                  state->cursor_surface,
+                                  image->hotspot_x, image->hotspot_y);
+            wl_surface_attach(state->cursor_surface, buffer, 0, 0);
+            wl_surface_damage(state->cursor_surface, 0, 0, image->width, image->height);
+            wl_surface_commit(state->cursor_surface);
+        }
+    }
+}
+
+static void Ivy_Pointer_HandleEnter(void *data, struct wl_pointer *pointer, uint32_t serial, struct wl_surface *surface, wl_fixed_t surface_x, wl_fixed_t surface_y)
+{
+    struct AppState *state = data;
+
+    state->mouse_x = wl_fixed_to_double(surface_x);
+    state->mouse_y = wl_fixed_to_double(surface_y);
+
+    Ivy_Window_SetCursor(state, "left_ptr");
+}
+
+static void Ivy_Pointer_HandleLeave(void *data, struct wl_pointer *pointer, uint32_t serial, struct wl_surface *surface)
+{
+    struct AppState *state = data;
+
+    state->mouse_x = -1.0;
+    state->mouse_y = -1.0;
+}
+
+static void Ivy_Pointer_HandleMotion(void *data, struct wl_pointer *pointer, uint32_t time, wl_fixed_t surface_x, wl_fixed_t surface_y)
+{
+    struct AppState *state = data;
+
+    state->mouse_x = wl_fixed_to_double(surface_x);
+    state->mouse_y = wl_fixed_to_double(surface_y);
+
+    if (state->mouse_x >= 400 && state->mouse_x <= 550 && state->mouse_y >= 70 && state->mouse_y <= 210)
+        Ivy_Window_SetCursor(state, "pointer");
+
+    else
+        Ivy_Window_SetCursor(state, "left_ptr"); // Balikin ke panah biasa
+
+}
+
+static void Ivy_Pointer_HandleButton(void *data, struct wl_pointer *pointer, uint32_t serial, uint32_t time, uint32_t button, uint32_t button_state)
+{
+    struct AppState *state = data;
+    // BTN_LEFT 272 (0x110)
+    if (button == 272) {
+        if (button_state == WL_POINTER_BUTTON_STATE_PRESSED) {
+            state->mouse_pressed = true;
+
+            if (state->mouse_x >= 400 && state->mouse_x <= 550 && state->mouse_y >= 70 && state->mouse_y <= 210) {
+                printf("Clicked Coords: (%.1f, %.1f)\n", state->mouse_x, state->mouse_y);
+            }
+
+        }
+        else {
+            state->mouse_pressed = false;
+
+            if (state->mouse_x >= 400 && state->mouse_x <= 550 && state->mouse_y >= 70 && state->mouse_y <= 210) {
+                Ivy_Window_SetCursor(state, "pointer");
+            }
+        }
+    }
+}
+
+static void Ivy_Pointer_HandleAxis(void *data, struct wl_pointer *pointer, uint32_t time, uint32_t axis, wl_fixed_t value) {}
+static void Ivy_Pointer_HandleFrame(void *data, struct wl_pointer *pointer) {}
+static void Ivy_Pointer_HandleAxisSource(void *data, struct wl_pointer *pointer, uint32_t axis_source) {}
+static void Ivy_Pointer_HandleAxisStop(void *data, struct wl_pointer *pointer, uint32_t time, uint32_t axis) {}
+static void Ivy_Pointer_HandleAxisDiscrete(void *data, struct wl_pointer *pointer, uint32_t axis, int32_t discrete) {}
+
+static const struct wl_pointer_listener Ivy_Pointer_Listener = {
+    .enter = Ivy_Pointer_HandleEnter,
+    .leave = Ivy_Pointer_HandleLeave,
+    .motion = Ivy_Pointer_HandleMotion,
+    .button = Ivy_Pointer_HandleButton,
+    .axis = Ivy_Pointer_HandleAxis,
+    .frame = Ivy_Pointer_HandleFrame,
+    .axis_source = Ivy_Pointer_HandleAxisSource,
+    .axis_stop = Ivy_Pointer_HandleAxisStop,
+    .axis_discrete = Ivy_Pointer_HandleAxisDiscrete,
+};
+
+// --- Seat Listener Handlers ---
+static void Ivy_Seat_HandleCapabilities(void *data, struct wl_seat *seat, uint32_t capabilities) {
+    struct AppState *state = data;
+    if ((capabilities & WL_SEAT_CAPABILITY_POINTER) && !state->pointer) {
+        state->pointer = wl_seat_get_pointer(state->seat);
+        wl_pointer_add_listener(state->pointer, &Ivy_Pointer_Listener, state);
+    } else if (!(capabilities & WL_SEAT_CAPABILITY_POINTER) && state->pointer) {
+        wl_pointer_destroy(state->pointer);
+        state->pointer = NULL;
+    }
+}
+
+static void Ivy_Seat_HandleName(void *data, struct wl_seat *seat, const char *name) {}
+
+static const struct wl_seat_listener Ivy_Seat_Listener = {
+    .capabilities = Ivy_Seat_HandleCapabilities,
+    .name = Ivy_Seat_HandleName,
+};
+
 static void Ivy_Registry_HandleGlobal(void *data, struct wl_registry *registry, uint32_t id, const char *interface, uint32_t version)
 {
     struct AppState *state = data;
@@ -18,6 +137,14 @@ static void Ivy_Registry_HandleGlobal(void *data, struct wl_registry *registry, 
 
     else if (strcmp(interface, xdg_wm_base_interface.name) == 0)
         state->xdg_wm_base = wl_registry_bind(registry, id, &xdg_wm_base_interface, 1);
+
+    else if (strcmp(interface, wl_shm_interface.name) == 0)
+        state->shm = wl_registry_bind(registry, id, &wl_shm_interface, 1);
+
+    else if (strcmp(interface, wl_seat_interface.name) == 0) {
+        state->seat = wl_registry_bind(registry, id, &wl_seat_interface, 7);
+        wl_seat_add_listener(state->seat, &Ivy_Seat_Listener, state);
+    }
 }
 
 static void Ivy_Registry_HandleGlobalRemove(void *data, struct wl_registry *registry, uint32_t id) {}
@@ -195,6 +322,9 @@ bool Ivy_Window_Init(struct AppState *state, int width, int height, const char *
     if (!Ivy_EGL_Init(state)) {
         return false;
     }
+
+    state->cursor_theme = wl_cursor_theme_load(NULL, 24, state->shm);
+    state->cursor_surface = wl_compositor_create_surface(state->compositor);
 
     state->xdg_surface = xdg_wm_base_get_xdg_surface(state->xdg_wm_base, state->surface);
     xdg_surface_add_listener(state->xdg_surface, &Ivy_Surface_Listener, state);

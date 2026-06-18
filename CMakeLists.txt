@@ -8,6 +8,7 @@ add_definitions(-D_GNU_SOURCE)
 find_package(PkgConfig REQUIRED)
 
 pkg_check_modules(WAYLAND_CLIENT REQUIRED wayland-client)
+pkg_check_modules(WAYLAND_CURSOR REQUIRED wayland-cursor)
 pkg_check_modules(WAYLAND_EGL REQUIRED wayland-egl)
 
 pkg_check_modules(EGL REQUIRED egl)
@@ -49,6 +50,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_BINARY_DIR}
         ${WAYLAND_CLIENT_INCLUDE_DIRS}
+        ${WAYLAND_CURSOR_INCLUDE_DIRS}
         ${WAYLAND_EGL_INCLUDE_DIRS}
         ${EGL_INCLUDE_DIRS}
         ${GLESv2_INCLUDE_DIRS}
@@ -56,6 +58,7 @@ target_include_directories(${PROJECT_NAME} PRIVATE
 
 target_link_libraries(${PROJECT_NAME} PRIVATE
         ${WAYLAND_CLIENT_LIBRARIES}
+        ${WAYLAND_CURSOR_LIBRARIES}
         ${WAYLAND_EGL_LIBRARIES}
         ${EGL_LIBRARIES}
         ${GLESv2_LIBRARIES}

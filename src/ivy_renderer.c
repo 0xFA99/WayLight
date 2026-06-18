@@ -33,20 +33,14 @@ static GLuint Ivy_EGL_CreateShader(void)
         "}\n"
         "\n"
         "void main() {\n"
-        "    // 1. Hitung koordinat dari pusat kotak\n"
         "    vec2 half_size = u_size * 0.5;\n"
         "    vec2 p = (uv_frag - 0.5) * u_size;\n"
         "    \n"
-        "    // 2. Hitung jarak SDF ke ujung rounded box\n"
         "    float distance = sdRoundedBox(p, half_size, u_radius);\n"
         "    \n"
-        "    // 3. Trik Anti-Aliasing Otomatis:\n"
-        "    // fwidth() mendeteksi perubahan jarak antar piksel tetangga di layar.\n"
-        "    // Ini bikin transisi blend-nya presisi 1 piksel, mau window-nya di-resize gimanapun.\n"
         "    float delta = fwidth(distance);\n"
         "    float alpha = 1.0 - smoothstep(-delta, delta, distance);\n"
         "    \n"
-        "    // 4. Output warna akhir yang sudah di-blend halus\n"
         "    warna_akhir = vec4(warna_frag.rgb, warna_frag.a * alpha);\n"
         "}\n";
 
@@ -66,7 +60,6 @@ static GLuint Ivy_EGL_CreateShader(void)
     glShaderSource(fs, 1, &fragment_source, NULL);
     glCompileShader(fs);
 
-    // Cek error compile FS
     glGetShaderiv(fs, GL_COMPILE_STATUS, &status);
     if (!status) {
         char log[512];
@@ -164,6 +157,25 @@ void Ivy_Frame_Render(struct AppState *state)
     Ivy_DrawRectangle(state, 30, 70, 320, 140, 16.0f, 0.18f, 0.20f, 0.25f, 1.0f);
 
     Ivy_DrawRectangle(state, 170, 120, 40, 40, 20.0f, 0.26f, 0.63f, 0.96f, 1.0f);
+
+    float bx = 400.0f;
+    float by = 70.0f;
+    float bw = 150.0f;
+    float bh = 140.0f;
+
+    float r = 0.6f, g = 0.2f, b = 0.2f;
+
+    if (state->mouse_x >= bx && state->mouse_x <= (bx + bw) && state->mouse_y >= by && state->mouse_y <= (by + bh))
+    {
+        if (state->mouse_pressed) {
+            r = 0.2f; g = 0.8f; b = 0.2f;
+        }
+        else {
+            r = 0.9f; g = 0.3f; b = 0.3f;
+        }
+    }
+
+    Ivy_DrawRectangle(state, bx, by, bw, bh, 12.0f, r, g, b, 1.0f);
 
     eglSwapBuffers(state->egl_display, state->egl_surface);
 }

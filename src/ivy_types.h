@@ -4,6 +4,7 @@
 #include <stdbool.h>
 #include <wayland-client-core.h>
 #include <wayland-client-protocol.h>
+#include <wayland-cursor.h>
 #include <wayland-egl-core.h>
 #include <EGL/egl.h>
 #include <GLES3/gl3.h>
@@ -26,6 +27,17 @@ struct AppState {
     struct xdg_surface      *xdg_surface;
     struct xdg_toplevel     *xdg_toplevel;
     struct xdg_wm_base      *xdg_wm_base;
+
+    struct wl_seat          *seat;
+    struct wl_pointer       *pointer;
+    struct wl_shm           *shm;
+    struct wl_cursor_theme  *cursor_theme;
+    struct wl_surface       *cursor_surface;
+    uint32_t                 pointer_serial;
+
+    double                   mouse_x;
+    double                   mouse_y;
+    bool                     mouse_pressed;
 
     EGLDisplay              egl_display;
     EGLConfig               egl_config;
