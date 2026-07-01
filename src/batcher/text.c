@@ -1,6 +1,7 @@
 #include "ivy/arena/linear.h"
 #include "ivy/batcher/text.h"
 #include "ivy/math.h"
+
 #include <GLES3/gl3.h>
 #include <stddef.h>
 #include <string.h>

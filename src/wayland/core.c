@@ -12,7 +12,7 @@ void Ivy_Wayland_CoreInit(IvyWaylandCore *core)
 {
     IVY_ASSERT(core != NULL, "[WARNING] IvyWaylandCore is NULL!");
 
-    Ivy_Arena_LinearInit(&core->arena, 786592);
+    Ivy_Arena_LinearInit(&core->arena, 1024 * 1024);
 
     core->display = wl_display_connect(NULL);
     IVY_CHECK(core->display != NULL, "[ERROR] Failed to connect to Wayland display!");

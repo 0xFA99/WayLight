@@ -31,6 +31,11 @@ struct IvyQuad {
 };
 IVY_ASSERT_STATIC(sizeof(IvyQuad) == 32, "[WARNING] IvyQuad size must be 32 bytes!");
 
+IVY_INLINE float Ivy_Math_MaxF(const float a, const float b)
+{
+    return (a > b) ? a : b;
+}
+
 #ifdef __cplusplus
 }
 #endif

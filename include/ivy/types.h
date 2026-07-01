@@ -84,6 +84,17 @@ extern "C" {
     #define IVY_ENSURE(cond) do { if (!(cond)) IVY_UNREACHABLE; } while (0)
 #endif
 
+typedef enum {
+    IVY_ALIGN_NONE     = 0,
+    IVY_ALIGN_LEFT     = 0x01,
+    IVY_ALIGN_RIGHT    = 0x02,
+    IVY_ALIGN_HCENTER  = 0x04,
+    IVY_ALIGN_TOP      = 0x08,
+    IVY_ALIGN_BOTTOM   = 0x10,
+    IVY_ALIGN_VCENTER  = 0x20,
+    IVY_ALIGN_CENTER   = (IVY_ALIGN_HCENTER | IVY_ALIGN_VCENTER)
+} IvyAlignment;
+
 #ifdef __cplusplus
 }
 #endif

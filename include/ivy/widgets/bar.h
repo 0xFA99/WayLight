@@ -4,6 +4,7 @@
 #include "ivy/fwd.h"
 #include "ivy/types.h"
 #include "ivy/widgets/base.h"
+#include "ivy/layout/layout.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -18,7 +19,9 @@ struct IvyWidgetBar {
     u32 text_vertex_start;
     u32 text_vertex_count;
 
-    IvyComponentButton *button;
+    IvyLayout           *layout;
+    IvyComponentButton  *button;
+    IvyComponentButton  *button2;
 };
 
 IvyWidgetBar *Ivy_Widget_BarCreate(IvyArenaLinear *restrict arena, IvyWaylandCore *restrict core, struct wl_compositor *restrict compositor, const char *restrict namespace);

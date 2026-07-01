@@ -62,6 +62,7 @@ add_executable(${PROJECT_NAME}
 
         src/batcher/quad.c
         src/batcher/text.c
+        src/layout/layout.c
 
         src/wayland/core.c
         src/wayland/listener.c

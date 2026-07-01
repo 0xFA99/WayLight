@@ -8,6 +8,8 @@ extern "C" {
 typedef struct IvyArenaLinear IvyArenaLinear;
 typedef struct IvyArenaLinearSnapshot IvyArenaLinearSnapshot;
 
+typedef struct IvyLayout IvyLayout;
+
 typedef struct IvyBatch IvyBatch;
 
 typedef struct IvyBatchQuad IvyBatchQuad;
