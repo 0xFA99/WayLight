@@ -4,6 +4,7 @@
 #include "ivy/wayland/core.h"
 #include "ivy/wayland/renderer.h"
 #include "ivy/widgets/bar.h"
+#include "ivy/widgets/sidebar.h"
 #include "ivy/components/button.h"
 
 #include <wayland-client-protocol.h>
@@ -133,8 +134,11 @@ IvyWidgetBar *Ivy_Widget_BarCreate(IvyArenaLinear *restrict arena, IvyWaylandCor
     bar->base.egl_window = wl_egl_window_create(bar->base.surface, bar->base.width, bar->base.height);
     bar->base.egl_surface = eglCreateWindowSurface(core->egl.display, core->egl.config, (EGLNativeWindowType)bar->base.egl_window, NULL);
 
+    bar->quad_vertex_start = core->renderer.batcher.vertex_count;
+    bar->text_vertex_start = core->renderer.text_batch.count;
+
     // Register Background Bar Quad
-    bar->quad_vertex_start = Ivy_Wayland_RendererRegisterQuad(core, (IvyRectangle){.position = {0.f, 0.f}, .size = {(float)bar->base.width, (float)bar->base.height}}, 0.0f, (float)bar->base.width, (float)bar->base.height);
+    Ivy_Wayland_RendererRegisterQuad(core, (IvyRectangle){.position = {0.f, 0.f}, .size = {(float)bar->base.width, (float)bar->base.height}}, 0.0f, (float)bar->base.width, (float)bar->base.height);
 
     // Setup Layout
     bar->layout = Ivy_Layout_Create(arena, IVY_LAYOUT_HORIZONTAL);
@@ -150,6 +154,9 @@ IvyWidgetBar *Ivy_Widget_BarCreate(IvyArenaLinear *restrict arena, IvyWaylandCor
 
     bar->buttons[2] = Ivy_Component_ButtonCreate(arena, core, "Test Button 3", 4.0f, (float)bar->base.width, (float)bar->base.height);
     Ivy_Layout_AddComponent(bar->layout, arena, (IvyComponentBase *)bar->buttons[2], 1, IVY_ALIGN_VCENTER | IVY_ALIGN_LEFT);
+
+    bar->quad_vertex_count = core->renderer.batcher.vertex_count - bar->quad_vertex_start;
+    bar->text_vertex_count = core->renderer.text_batch.count - bar->text_vertex_start;
 
     wl_surface_commit(bar->base.surface);
 
@@ -214,14 +221,14 @@ void Ivy_Widget_BarDraw(IvyWaylandCore *restrict core, IvyWidgetBar *restrict ba
     glBindBuffer(GL_ARRAY_BUFFER, core->egl.vbo);
     glBufferSubData(GL_ARRAY_BUFFER, 0, core->renderer.batcher.vertex_count * sizeof(IvyQuad), core->renderer.batcher.vertex_buffer);
     glBindVertexArray(core->egl.vao);
-    glDrawArrays(GL_TRIANGLES, 0, (GLsizei)core->renderer.batcher.vertex_count);
+    glDrawArrays(GL_TRIANGLES, (GLint)bar->quad_vertex_start, (GLsizei)bar->quad_vertex_count);
 
     // Render Text
     glUseProgram(core->renderer.text_program);
     glUniform1i(core->renderer.texture_loc, 0);
 
     Ivy_BatchText_GpuFlush(&core->renderer.text_batch);
-    Ivy_BatchText_GpuDraw(&core->renderer.text_batch, 0, core->renderer.text_batch.count);
+    Ivy_BatchText_GpuDraw(&core->renderer.text_batch, bar->text_vertex_start, bar->text_vertex_count);
 
     glBindVertexArray(0);
 
@@ -253,17 +260,7 @@ void Ivy_Widget_BarHandleClick(IvyWaylandCore *restrict core, IvyWidgetBar *rest
         }
 
         case 1: { // BUTTON 1
-            static bool toggled = false;
-            toggled = !toggled;
-
-            if (bar->buttons[1]) {
-                if (toggled) {
-                    Ivy_Component_ButtonSetText(bar->buttons[1], core, "Active Layout Mode");
-                } else {
-                    Ivy_Component_ButtonSetText(bar->buttons[1], core, "Layout Test");
-                }
-                Ivy_Layout_SetItemMinSize(bar->layout, (IvyComponentBase *)bar->buttons[1], bar->buttons[1]->base.rect.size.width, bar->buttons[1]->base.rect.size.height);
-            }
+            Ivy_Widget_SidebarSetVisible(core, !core->sidebar_visible);
             break;
         }
 

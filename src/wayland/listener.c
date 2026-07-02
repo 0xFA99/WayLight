@@ -3,6 +3,7 @@
 #include "ivy/wayland/core.h"
 #include "ivy/wayland/listener.h"
 #include "ivy/widgets/bar.h"
+#include "ivy/widgets/sidebar.h"
 
 #include "wlr-layer-shell-unstable-v1-client-protocol.h"
 
@@ -17,6 +18,11 @@ static void IvyPointer_Enter(void *data, struct wl_pointer *pointer, u32 serial,
         core->pointer_x = (float)wl_fixed_to_double(sx);
         core->pointer_y = (float)wl_fixed_to_double(sy);
         Ivy_Widget_BarUpdate(core, core->bar, 0, 0);
+    } else if (core->sidebar && surface == core->sidebar->base.surface) {
+        core->pointer_in_sidebar = true;
+        core->pointer_x = (float)wl_fixed_to_double(sx);
+        core->pointer_y = (float)wl_fixed_to_double(sy);
+        Ivy_Widget_SidebarUpdate(core, core->sidebar, 0, 0);
     }
 }
 
@@ -26,6 +32,9 @@ static void IvyPointer_Leave(void *data, struct wl_pointer *pointer, u32 serial,
     if (core->bar && surface == core->bar->base.surface) {
         core->pointer_in_bar = false;
         Ivy_Widget_BarUpdate(core, core->bar, 0, 0);
+    } else if (core->sidebar && surface == core->sidebar->base.surface) {
+        core->pointer_in_sidebar = false;
+        Ivy_Widget_SidebarUpdate(core, core->sidebar, 0, 0);
     }
 }
 
@@ -36,6 +45,10 @@ static void IvyPointer_Motion(void *data, struct wl_pointer *pointer, u32 time, 
         core->pointer_x = (float)wl_fixed_to_double(sx);
         core->pointer_y = (float)wl_fixed_to_double(sy);
         Ivy_Widget_BarUpdate(core, core->bar, 0, 0);
+    } else if (core->pointer_in_sidebar && core->sidebar) {
+        core->pointer_x = (float)wl_fixed_to_double(sx);
+        core->pointer_y = (float)wl_fixed_to_double(sy);
+        Ivy_Widget_SidebarUpdate(core, core->sidebar, 0, 0);
     }
 }
 
@@ -44,6 +57,8 @@ static void IvyPointer_Button(void *data, struct wl_pointer *pointer, u32 serial
     IvyWaylandCore *core = data;
     if (core->pointer_in_bar && core->bar) {
         Ivy_Widget_BarUpdate(core, core->bar, button, state);
+    } else if (core->pointer_in_sidebar && core->sidebar) {
+        Ivy_Widget_SidebarUpdate(core, core->sidebar, button, state);
     }
 }
 

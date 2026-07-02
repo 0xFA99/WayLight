@@ -30,9 +30,12 @@ struct IvyWaylandCore {
     float pointer_x;
     float pointer_y;
     bool pointer_in_bar;
+    bool pointer_in_sidebar;
+    bool sidebar_visible;
 
     // Widgets
     IvyWidgetBar *bar;
+    IvyWidgetSidebar *sidebar;
 
     IvyWaylandRenderer renderer;
 

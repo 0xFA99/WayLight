@@ -4,6 +4,7 @@
 #include "ivy/wayland/core.h"
 #include "ivy/wayland/listener.h"
 #include "ivy/widgets/bar.h"
+#include "ivy/widgets/sidebar.h"
 
 #include <wayland-client-core.h>
 #include <wayland-client-protocol.h>
@@ -26,6 +27,9 @@ void Ivy_Wayland_CoreInit(IvyWaylandCore *core)
     Ivy_Wayland_RendererInit(core); // 786432
 
     core->bar = Ivy_Widget_BarCreate(&core->arena, core, core->compositor, "IvyBar");
+
+    core->sidebar_visible = true;
+    core->sidebar = Ivy_Widget_SidebarCreate(&core->arena, core, core->compositor, "IvySidebar");
 }
 
 void Ivy_Wayland_CorePollEvents(IvyWaylandCore *core)

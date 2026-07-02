@@ -28,6 +28,7 @@ typedef struct IvyComponentButton IvyComponentButton;
 
 typedef struct IvyWidgetBase IvyWidgetBase;
 typedef struct IvyWidgetBar IvyWidgetBar;
+typedef struct IvyWidgetSidebar IvyWidgetSidebar;
 
 typedef struct IvyTheme IvyTheme;
 

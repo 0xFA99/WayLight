@@ -71,6 +71,7 @@ add_executable(${PROJECT_NAME}
         src/component/button.c
 
         src/widgets/bar.c
+        src/widgets/sidebar.c
 
         ${WLR_LAYER_SHELL_HEADER}
         ${WLR_LAYER_SHELL_CODE}
