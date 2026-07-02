@@ -9,11 +9,11 @@
 #include <wayland-client-protocol.h>
 #include <wayland-egl-core.h>
 #include <GLES3/gl3.h>
+
 #include <string.h>
 #include <stdio.h>
 
-// #define IVY_WIDGET_BAR_HEIGHT 24
-#define IVY_WIDGET_BAR_HEIGHT 64    // TEST
+#define IVY_WIDGET_BAR_HEIGHT 24
 
 static void IvyWidget_BarFrameDone(void *data, struct wl_callback *callback, u32 callback_data)
 {
@@ -138,18 +138,18 @@ IvyWidgetBar *Ivy_Widget_BarCreate(IvyArenaLinear *restrict arena, IvyWaylandCor
 
     // Setup Layout
     bar->layout = Ivy_Layout_Create(arena, IVY_LAYOUT_HORIZONTAL);
-    Ivy_Layout_SetSpacing(bar->layout, 4.0f);   // TEST
-    Ivy_Layout_SetMargins(bar->layout, 12.0f, 0.0f, 24.0f, 8.0f);   // TEST
+    Ivy_Layout_SetSpacing(bar->layout, 10.0f);
+    Ivy_Layout_SetMargins(bar->layout, 12.0f, 0.0f, 12.0f, 0.0f);
 
-    // Button 1
-    const IvyRectangle buttonRect = {.position = {0.0f, 0.0f}, .size = {160.0f, 20.0f}};
-    bar->button = Ivy_Component_ButtonCreate(arena, core, "Change Theme", buttonRect, 4.0f, (float)bar->base.width, (float)bar->base.height);
-    Ivy_Layout_AddComponent(bar->layout, arena, (IvyComponentBase *)bar->button, 0, IVY_ALIGN_VCENTER);
+    // Register Buttons
+    bar->buttons[0] = Ivy_Component_ButtonCreate(arena, core, "Change", 0.0f, (float)bar->base.width, (float)bar->base.height);
+    Ivy_Layout_AddComponent(bar->layout, arena, (IvyComponentBase *)bar->buttons[0], 0, IVY_ALIGN_VCENTER | IVY_ALIGN_LEFT);
 
-    // Button 2
-    const IvyRectangle buttonRect2 = {.position = {0.0f, 0.0f}, .size = {120.0f, 20.0f}};
-    bar->button2 = Ivy_Component_ButtonCreate(arena, core, "Layout Test", buttonRect2, 4.0f, (float)bar->base.width, (float)bar->base.height);
-    Ivy_Layout_AddComponent(bar->layout, arena, (IvyComponentBase *)bar->button2, 1, IVY_ALIGN_VCENTER);
+    bar->buttons[1] = Ivy_Component_ButtonCreate(arena, core, "Layout Test", 4.0f, (float)bar->base.width, (float)bar->base.height);
+    Ivy_Layout_AddComponent(bar->layout, arena, (IvyComponentBase *)bar->buttons[1], 1, IVY_ALIGN_VCENTER | IVY_ALIGN_CENTER);
+
+    bar->buttons[2] = Ivy_Component_ButtonCreate(arena, core, "Test Button 3", 4.0f, (float)bar->base.width, (float)bar->base.height);
+    Ivy_Layout_AddComponent(bar->layout, arena, (IvyComponentBase *)bar->buttons[2], 1, IVY_ALIGN_VCENTER | IVY_ALIGN_LEFT);
 
     wl_surface_commit(bar->base.surface);
 
@@ -160,32 +160,24 @@ void Ivy_Widget_BarUpdate(IvyWaylandCore *restrict core, IvyWidgetBar *restrict 
 {
     if (!bar) return;
 
-    bool clicked = false;
-    bool btn2_clicked = false;
     bool state_changed = false;
+    int clicked_index = -1;
 
-    if (bar->button) {
+    for (int i = 0; i < IVY_BAR_BUTTONS_MAX; i++) {
+        if (!bar->buttons[i]) continue;
+
         bool btn_clicked = false;
-        if (Ivy_Component_ButtonUpdate(bar->button, core->pointer_x, core->pointer_y, core->pointer_in_bar, button, state, &btn_clicked)) {
+        if (Ivy_Component_ButtonUpdate(bar->buttons[i], core->pointer_x, core->pointer_y, core->pointer_in_bar, button, state, &btn_clicked)) {
             state_changed = true;
         }
-        if (btn_clicked) clicked = true;
-    }
 
-    if (bar->button2) {
-        bool b2_clicked = false;
-        if (Ivy_Component_ButtonUpdate(bar->button2, core->pointer_x, core->pointer_y, core->pointer_in_bar, button, state, &b2_clicked)) {
-            state_changed = true;
+        if (btn_clicked && clicked_index == -1) {
+            clicked_index = i;
         }
-        if (b2_clicked) btn2_clicked = true;
     }
 
-    if (clicked) {
-        Ivy_Widget_BarHandleClick(core, bar);
-    }
-    else if (btn2_clicked) {
-        printf("TEST BUTTON 2\n");
-        Ivy_Widget_BarDraw(core, bar);
+    if (clicked_index != -1) {
+        Ivy_Widget_BarHandleClick(core, bar, clicked_index);
     }
     else if (state_changed) {
         Ivy_Widget_BarDraw(core, bar);
@@ -211,8 +203,11 @@ void Ivy_Widget_BarDraw(IvyWaylandCore *restrict core, IvyWidgetBar *restrict ba
     const IvyRectangle layoutBounds = {.position = {0.f, 0.f}, .size = {(float)bar->base.width, (float)bar->base.height}};
     Ivy_Layout_UpdateGeometry(bar->layout, layoutBounds);
 
-    IvyBar_DrawButton(core, bar, bar->button);
-    IvyBar_DrawButton(core, bar, bar->button2);
+    for (int i = 0; i < IVY_BAR_BUTTONS_MAX; i++) {
+        if (bar->buttons[i]) {
+            IvyBar_DrawButton(core, bar, bar->buttons[i]);
+        }
+    }
 
     // Render Quads
     glUseProgram(core->renderer.rect_program);
@@ -235,14 +230,51 @@ void Ivy_Widget_BarDraw(IvyWaylandCore *restrict core, IvyWidgetBar *restrict ba
 
 void Ivy_Widget_BarUnload(void) {}
 
-void Ivy_Widget_BarHandleClick(IvyWaylandCore *restrict core, IvyWidgetBar *restrict bar)
+void Ivy_Widget_BarHandleClick(IvyWaylandCore *restrict core, IvyWidgetBar *restrict bar, int clicked_index)
 {
-    printf("[IvyWidgets] Ivy_Widget_BarHandleClick: Action triggered!\n");
+    printf("[IvyWidgets] Ivy_Widget_BarHandleClick: Button index %d triggered!\n", clicked_index);
 
-    // Toggle Dark / Light Theme
-    static bool is_dark = true;
-    is_dark = !is_dark;
-    Ivy_Theme_Set(is_dark ? IVY_THEME_DARK : IVY_THEME_LIGHT);
+    switch (clicked_index)
+    {
+        case 0: { // BUTTON 0
+            static bool is_dark = true;
+            is_dark = !is_dark;
+            Ivy_Theme_Set(is_dark ? IVY_THEME_DARK : IVY_THEME_LIGHT);
+
+            if (bar->buttons[0]) {
+                if (is_dark) {
+                    Ivy_Component_ButtonSetText(bar->buttons[0], core, "Theme: Dark");
+                } else {
+                    Ivy_Component_ButtonSetText(bar->buttons[0], core, "Theme: Light");
+                }
+                Ivy_Layout_SetItemMinSize(bar->layout, (IvyComponentBase *)bar->buttons[0], bar->buttons[0]->base.rect.size.width, bar->buttons[0]->base.rect.size.height);
+            }
+            break;
+        }
+
+        case 1: { // BUTTON 1
+            static bool toggled = false;
+            toggled = !toggled;
+
+            if (bar->buttons[1]) {
+                if (toggled) {
+                    Ivy_Component_ButtonSetText(bar->buttons[1], core, "Active Layout Mode");
+                } else {
+                    Ivy_Component_ButtonSetText(bar->buttons[1], core, "Layout Test");
+                }
+                Ivy_Layout_SetItemMinSize(bar->layout, (IvyComponentBase *)bar->buttons[1], bar->buttons[1]->base.rect.size.width, bar->buttons[1]->base.rect.size.height);
+            }
+            break;
+        }
+
+        case 2: { // BUTTON 3
+            printf("TEST BUTTON 3");
+            break;
+        }
+
+        default:
+            break;
+    }
 
     Ivy_Widget_BarDraw(core, bar);
 }

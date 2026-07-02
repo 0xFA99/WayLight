@@ -23,8 +23,9 @@ struct IvyComponentButton {
     u32                 state;
 };
 
-IvyComponentButton *Ivy_Component_ButtonCreate(IvyArenaLinear *restrict arena, IvyWaylandCore *restrict core, const char *restrict text, IvyRectangle rect, float radius, float width, float height);
+IvyComponentButton *Ivy_Component_ButtonCreate(IvyArenaLinear *restrict arena, IvyWaylandCore *restrict core, const char *restrict text, float radius, float width, float height);
 bool Ivy_Component_ButtonUpdate(IvyComponentButton *restrict button, float pointer_x, float pointer_y, bool pointer_in_parent, u32 mouse_button, u32 mouse_state, bool *restrict out_clicked);
+void Ivy_Component_ButtonSetText(IvyComponentButton *button, IvyWaylandCore *core, const char *text);
 
 #ifdef __cplusplus
 }

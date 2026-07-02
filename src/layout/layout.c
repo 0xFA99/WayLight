@@ -259,6 +259,21 @@ void Ivy_Layout_SetSpacing(IvyLayout *layout, const float spacing)
     Ivy_Layout_MarkDirty(layout);
 }
 
+void Ivy_Layout_SetItemMinSize(IvyLayout *layout, struct IvyComponentBase *component, float min_w, float min_h)
+{
+    IVY_ASSERT(layout != NULL, "[Layout] SetItemMinSize with NULL layout.");
+    IVY_ASSERT(component != NULL, "[Layout] SetItemMinSize with NULL component.");
+
+    for (u32 i = 0; i < layout->count; ++i) {
+        if (layout->items[i].type == IVY_LAYOUT_ITEM_COMPONENT && layout->items[i].component == component) {
+            layout->items[i].min_width = min_w;
+            layout->items[i].min_height = min_h;
+            Ivy_Layout_MarkDirty(layout);
+            break;
+        }
+    }
+}
+
 float Ivy_Layout_GetMinWidth(IvyLayout *layout)
 {
     IVY_ASSERT(layout != NULL, "[Layout] GetMinWidth with NULL layout.");

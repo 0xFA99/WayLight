@@ -10,6 +10,8 @@
 extern "C" {
 #endif
 
+#define IVY_BAR_BUTTONS_MAX 3
+
 struct IvyWidgetBar {
     IvyWidgetBase base;
 
@@ -20,8 +22,7 @@ struct IvyWidgetBar {
     u32 text_vertex_count;
 
     IvyLayout           *layout;
-    IvyComponentButton  *button;
-    IvyComponentButton  *button2;
+    IvyComponentButton  *buttons[IVY_BAR_BUTTONS_MAX];
 };
 
 IvyWidgetBar *Ivy_Widget_BarCreate(IvyArenaLinear *restrict arena, IvyWaylandCore *restrict core, struct wl_compositor *restrict compositor, const char *restrict namespace);
@@ -29,7 +30,8 @@ void Ivy_Widget_BarUpdate(IvyWaylandCore *restrict core, IvyWidgetBar *restrict 
 void Ivy_Widget_BarDraw(IvyWaylandCore *restrict core, IvyWidgetBar *restrict bar);
 void Ivy_Widget_BarUnload(void);
 
-void Ivy_Widget_BarHandleClick(IvyWaylandCore *restrict core, IvyWidgetBar *restrict bar);
+// Cukup satu fungsi handle click, bedakan lewat clicked_index
+void Ivy_Widget_BarHandleClick(IvyWaylandCore *restrict core, IvyWidgetBar *restrict bar, int clicked_index);
 
 #ifdef __cplusplus
 }

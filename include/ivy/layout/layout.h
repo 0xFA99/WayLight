@@ -72,6 +72,7 @@ void       Ivy_Layout_Clear(IvyLayout *layout);
 
 void       Ivy_Layout_SetMargins(IvyLayout *layout, float left, float top, float right, float bottom);
 void       Ivy_Layout_SetSpacing(IvyLayout *layout, float spacing);
+void       Ivy_Layout_SetItemMinSize(IvyLayout *layout, struct IvyComponentBase *component, float min_w, float min_h);
 
 void       Ivy_Layout_UpdateGeometry(IvyLayout *layout, IvyRectangle bounds);
 void       Ivy_Layout_MarkDirty(IvyLayout *layout);
